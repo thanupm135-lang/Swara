@@ -39,7 +39,12 @@ def test_language_detection_multilingual():
     assert detect_language("College Wi-Fi is not working in lab 3")["name"] == "English"
 
 
-def test_offline_translation_multilingual():
+def test_google_translation_multilingual(monkeypatch):
+    translations = {
+        "ಹಾಸ್ಟೆಲ್ ಕುಡಿಯುವ ನೀರು ಬರುತ್ತಿಲ್ಲ": "Drinking water is not available in the hostel.",
+        "फीस रसीद जनरेट नहीं हुआ": "The fee receipt has not been generated.",
+    }
+    monkeypatch.setattr("services.ai.translator._try_google_translate", lambda text, language: translations[text])
     kn = translate_to_english("ಹಾಸ್ಟೆಲ್ ಕುಡಿಯುವ ನೀರು ಬರುತ್ತಿಲ್ಲ")
     assert "hostel" in kn["translated_text"].lower()
     assert "water" in kn["translated_text"].lower()

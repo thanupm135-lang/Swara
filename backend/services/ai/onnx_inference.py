@@ -226,6 +226,9 @@ class IndicTransONNX:
 
             decoder_input_ids = np.array([[next_id]], dtype=np.int64)
 
+        if not output_ids or output_ids[-1] != self._eos_id:
+            raise ValueError("Translation exceeded the output token limit")
+
         # Decode tokens → text (still in Devanagari-unified space)
         # Clamp out-of-vocab target IDs before decoding
         safe_ids = [

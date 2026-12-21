@@ -1,6 +1,14 @@
 import api from "./api";
+import { postAudioForm } from "./audioUpload";
 
 export const aiService = {
+  speechSnapshot: async (blob, language, filename, transcriptOnly = false) => {
+    const form = new FormData();
+    form.append("audio", blob, filename);
+    form.append("language", language);
+    if (transcriptOnly) form.append("transcript_only", "true");
+    return (await postAudioForm(api, "/api/ai/speech-snapshot", form)).data;
+  },
   getLanguages: async () => (await api.get("/api/languages")).data,
   getCapabilities: async () => (await api.get("/api/ai/capabilities")).data,
   detectLanguage: async (text) => (await api.post("/api/ai/detect-language", { text })).data,
@@ -8,14 +16,14 @@ export const aiService = {
     (await api.post("/api/ai/translate", { text, source_language, target_language: "en" })).data,
   analyze: async ({ text, title = "", preferred_language = null }) =>
     (await api.post("/api/ai/analyze", { text, title, preferred_language })).data,
-  uploadAudio: async (blob, language = "en", filename = "complaint-voice.webm") => {
+  uploadAudio: async (blob, language = "en", filename = "complaint-voice.webm", includeAudioTranslation = false, transcribe = true) => {
     const form = new FormData();
     form.append("audio", blob, filename);
     form.append("language", language);
+    if (includeAudioTranslation) form.append("include_audio_translation", "true");
+    if (!transcribe) form.append("transcribe", "false");
     return (
-      await api.post("/api/ai/speech-to-text", form, {
-        headers: { "Content-Type": "multipart/form-data" },
-      })
+      await postAudioForm(api, "/api/ai/speech-to-text", form)
     ).data;
   },
 };

@@ -6,6 +6,8 @@ import EmptyState from "../../../components/EmptyState";
 import LoadingSpinner from "../../../components/LoadingSpinner";
 import { staffService } from "../../../services/portalServices";
 import StaffActionHandler from "../staffActions";
+import { extractErrorMessage } from "../../../services/api";
+import "./AssignedComplaints.css";
 
 export default function StaffComplaintsTable({ historyOnly = false }) {
   const [complaints, setComplaints] = useState([]);
@@ -14,6 +16,10 @@ export default function StaffComplaintsTable({ historyOnly = false }) {
   const [status, setStatus] = useState("ALL");
   const [urgency, setUrgency] = useState("ALL");
   const [selected, setSelected] = useState(null);
+  const [actionId, setActionId] = useState(null);
+  const [feedback, setFeedback] = useState(null);
+  const [resolutionId, setResolutionId] = useState(null);
+  const [resolutionText, setResolutionText] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -24,16 +30,61 @@ export default function StaffComplaintsTable({ historyOnly = false }) {
         search: search || undefined,
       });
       setComplaints(res.complaints || []);
+    } catch (err) {
+      setFeedback({ type: "error", text: extractErrorMessage(err) });
     } finally {
       setLoading(false);
     }
   }, [status, urgency, historyOnly, search]);
 
   useEffect(() => {
-    load();
+    let active = true;
+    queueMicrotask(() => { if (active) void load(); });
+    return () => { active = false; };
   }, [load]);
 
   const handleAction = StaffActionHandler(load, setSelected);
+
+  const markInProgress = async (complaint) => {
+    setActionId(complaint.complaint_id);
+    setFeedback(null);
+    try {
+      const res = await staffService.accept(complaint.complaint_id, { remarks: "Work has started on this complaint." });
+      if (res.complaint) {
+        setComplaints((current) => current.map((item) => item.complaint_id === complaint.complaint_id ? res.complaint : item));
+      }
+      setFeedback({ type: "success", text: `${complaint.ticket_number} marked In Progress.` });
+      await load();
+    } catch (err) {
+      setFeedback({ type: "error", text: extractErrorMessage(err) });
+    } finally {
+      setActionId(null);
+    }
+  };
+
+  const resolveComplaint = async (complaint) => {
+    const message = resolutionText.trim();
+    if (message.length < 2) {
+      setFeedback({ type: "error", text: "Enter a resolution message before resolving the complaint." });
+      return;
+    }
+    setActionId(complaint.complaint_id);
+    setFeedback(null);
+    try {
+      const res = await staffService.resolve(complaint.complaint_id, { remarks: message, resolution_details: message });
+      if (res.complaint) {
+        setComplaints((current) => current.map((item) => item.complaint_id === complaint.complaint_id ? res.complaint : item));
+      }
+      setResolutionId(null);
+      setResolutionText("");
+      setFeedback({ type: "success", text: `${complaint.ticket_number} resolved. The student has been notified.` });
+      await load();
+    } catch (err) {
+      setFeedback({ type: "error", text: extractErrorMessage(err) });
+    } finally {
+      setActionId(null);
+    }
+  };
 
   return (
     <div className="sw-card">
@@ -45,6 +96,8 @@ export default function StaffComplaintsTable({ historyOnly = false }) {
           </p>
         </div>
       </div>
+
+      {feedback && <div role="status" className={`sw-alert sw-alert-${feedback.type}`}>{feedback.text}</div>}
 
       <div className="sw-filter-bar">
         <div className="sw-search-wrap">
@@ -81,39 +134,53 @@ export default function StaffComplaintsTable({ historyOnly = false }) {
       ) : complaints.length === 0 ? (
         <EmptyState title="No complaints found" description="Try adjusting your search or filter criteria." />
       ) : (
-        <div className="sw-table-wrap">
-          <table className="sw-table">
-            <thead>
-              <tr>
-                <th>Ticket #</th>
-                <th>Title</th>
-                <th>Student</th>
-                <th>Language</th>
-                <th>Urgency</th>
-                <th>Sentiment</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {complaints.map((c) => (
-                <tr key={c.complaint_id}>
-                  <td><span className="sw-ticket-code">{c.ticket_number}</span></td>
-                  <td><strong>{c.title}</strong></td>
-                  <td>{c.student?.full_name}</td>
-                  <td>{c.original_language}</td>
-                  <td><UrgencyBadge urgency={c.urgency} /></td>
-                  <td>{c.sentiment}</td>
-                  <td><StatusBadge status={c.ticket_status} /></td>
-                  <td>
-                    <button type="button" className="sw-btn sw-btn-teal sw-btn-sm" onClick={() => setSelected(c)}>
-                      Open
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="staff-complaint-list">
+          {complaints.map((c) => (
+            <article key={c.complaint_id} className="staff-complaint-item">
+              <div className="staff-complaint-heading">
+                <span className="sw-ticket-code">{c.ticket_number}</span>
+                <StatusBadge status={c.ticket_status} />
+              </div>
+              <button type="button" className="staff-complaint-title" onClick={() => setSelected(c)}>{c.title}</button>
+              <div className="staff-complaint-meta">
+                <span>Student · {c.student?.full_name || "—"}</span>
+                <span>Language · {c.original_language}</span>
+                <span>Urgency · <UrgencyBadge urgency={c.urgency} /></span>
+                <span>Sentiment · {c.sentiment}</span>
+              </div>
+              <div className="staff-complaint-actions">
+                {!historyOnly && ["SUBMITTED", "RECEIVED", "ASSIGNED", "ESCALATED"].includes(c.ticket_status) && (
+                  <button type="button" className="sw-btn sw-btn-teal" disabled={actionId === c.complaint_id}
+                    onClick={() => markInProgress(c)}>
+                    {actionId === c.complaint_id ? "Updating..." : "Mark In Progress"}
+                  </button>
+                )}
+                {!historyOnly && c.ticket_status === "IN_PROGRESS" && (
+                  <button type="button" className="sw-btn sw-btn-primary" onClick={() => {
+                    setResolutionId(c.complaint_id);
+                    setResolutionText("");
+                    setFeedback(null);
+                  }}>
+                    Add Resolution &amp; Resolve
+                  </button>
+                )}
+                <button type="button" className="sw-btn sw-btn-outline" onClick={() => setSelected(c)}>View Details</button>
+              </div>
+              {!historyOnly && c.ticket_status === "IN_PROGRESS" && resolutionId === c.complaint_id && (
+                <div className="staff-resolution-form">
+                  <label className="sw-label" htmlFor={`resolution-${c.complaint_id}`}>Resolution Message</label>
+                  <textarea id={`resolution-${c.complaint_id}`} className="sw-textarea" rows={4} maxLength={2000}
+                    autoFocus value={resolutionText} onChange={(e) => setResolutionText(e.target.value)}
+                    placeholder="Describe how you fixed the issue for the student..." />
+                  <div className="staff-complaint-actions">
+                    <button type="button" className="sw-btn sw-btn-primary" disabled={actionId === c.complaint_id || resolutionText.trim().length < 2}
+                      onClick={() => resolveComplaint(c)}>{actionId === c.complaint_id ? "Saving..." : "Save & Mark Resolved"}</button>
+                    <button type="button" className="sw-btn sw-btn-outline" onClick={() => setResolutionId(null)}>Cancel</button>
+                  </div>
+                </div>
+              )}
+            </article>
+          ))}
         </div>
       )}
 

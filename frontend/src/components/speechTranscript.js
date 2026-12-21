@@ -16,6 +16,50 @@ export function createSpeechTranscript() {
   };
 }
 
+export function hasSelectedSpeechScript(text, language) {
+  const scripts = { kn: /[\u0c80-\u0cff]/u, hi: /[\u0900-\u097f]/u, ta: /[\u0b80-\u0bff]/u, te: /[\u0c00-\u0c7f]/u };
+  return language === "en" ? !/[\u0900-\u0dff]/u.test(text) : Boolean(scripts[language]?.test(text));
+}
+
+export function appendSegmentTranscript(previous, incoming) {
+  const left = (previous || "").trim().split(/\s+/).filter(Boolean);
+  const right = (incoming || "").trim().split(/\s+/).filter(Boolean);
+  const key = (word) => word.toLocaleLowerCase().replace(/[\p{P}\p{S}]+$/u, "");
+  for (let size = Math.min(left.length, right.length, 12); size > 0; size--) {
+    if (left.slice(-size).map(key).join(" ") === right.slice(0, size).map(key).join(" ")) {
+      return [...left, ...right.slice(size)].join(" ");
+    }
+  }
+  return [...left, ...right].join(" ");
+}
+
+// Snapshots contain all audio from the start. Preserve the displayed prefix and
+// append only the new suffix when the model revises the boundary.
+export function mergeCumulativeTranscript(previous, incoming, final = false) {
+  const oldWords = (previous || "").trim().split(/\s+/).filter(Boolean);
+  const newWords = (incoming || "").trim().split(/\s+/).filter(Boolean);
+  if (!oldWords.length) return newWords.join(" ");
+  if (!newWords.length) return oldWords.join(" ");
+  const key = (word) => word.toLocaleLowerCase().replace(/[\p{P}\p{S}]+$/u, "");
+  const oldKeys = oldWords.map(key);
+  const newKeys = newWords.map(key);
+  for (let size = Math.min(oldWords.length, 8); size >= 2; size--) {
+    const suffix = oldKeys.slice(-size).join(" ");
+    // Prefer the latest matching boundary in the cumulative hypothesis.
+    for (let end = newWords.length; end >= size; end--) {
+      if (newKeys.slice(end - size, end).join(" ") === suffix) {
+        const prefix = [...oldWords];
+        if (end < newWords.length && newWords[end - 1] === newKeys[end - 1]) {
+          prefix[prefix.length - 1] = prefix[prefix.length - 1].replace(/[.!?।]+$/u, "");
+        }
+        return [...prefix, ...newWords.slice(end)].join(" ");
+      }
+    }
+  }
+  if (newWords.slice(0, oldWords.length).join(" ") === oldWords.join(" ")) return newWords.join(" ");
+  return (final ? newWords : oldWords).join(" ");
+}
+
 // Common spoken campus terms are often returned in Latin script by browser STT.
 // Keep unknown words intact so the student can review them without losing meaning.
 const CAMPUS_WORDS = {

@@ -1,4 +1,8 @@
-from fastapi import APIRouter, Depends, File, Form, UploadFile
+from fastapi import APIRouter, Depends, File, Form, UploadFile, HTTPException
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from config import settings
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from authentication import get_current_user
@@ -8,7 +12,6 @@ from schemas.ai import AIAnalyzeRequest, LanguageDetectRequest, TranslateRequest
 from services.ai import (
     analyze_and_route_complaint,
     detect_language,
-    get_stt_capabilities,
     transcribe_audio_file,
     translate_to_english,
 )
@@ -33,15 +36,15 @@ def get_languages():
 @router.get("/ai/capabilities")
 def get_ai_capabilities():
     return {
-        "policy": "100% Free Open-Source & Local Models Only (Zero Paid APIs)",
-        "stt": get_stt_capabilities(),
+        "policy": "Web Speech and Google Translate for the student complaint form",
+        "stt": {"engine": "browser_web_speech", "requires_browser_support": True},
         "language_detection": {
             "engine": "Indic Unicode Script + Transliteration Markers + langdetect",
             "cost": "FREE_LOCAL",
         },
         "translation": {
-            "engines": ["argos_translate_local (if installed)", "libretranslate_selfhosted (if configured)", "local_multilingual_lexicon (built-in)"],
-            "cost": "FREE_LOCAL",
+            "engines": ["google_deep_translator"],
+            "cost": "ONLINE_UNOFFICIAL",
         },
         "classification_routing": {
             "engine": "Contextual SVCE Rules + Local scikit-learn TF-IDF + LogisticRegression",
@@ -84,14 +87,52 @@ def analyze_complaint_endpoint(
 async def speech_to_text_endpoint(
     audio: UploadFile = File(...),
     language: str = Form(default="en"),
+    include_audio_translation: bool = Form(default=False),
+    transcribe: bool = Form(default=True),
     current_user: User = Depends(get_current_user),
 ):
     """Validate and save uploaded voice recording; transcribe via local open-source STT if available."""
     filename = await save_audio_file(audio)
     path = get_audio_file_path(filename)
-    stt_result = transcribe_audio_file(path, language)
+    # Keep the event loop responsive while the local speech model runs.
+    stt_result = await run_in_threadpool(
+        transcribe_audio_file, path, language, include_audio_translation
+    ) if transcribe else {"success": True, "transcript": "", "provider": "audio_storage"}
     return {
         "audio_filename": filename,
         "audio_url": f"/api/uploads/audio/{filename}",
         **stt_result,
     }
+
+
+def _process_snapshot(data: bytes, extension: str, language: str, transcript_only: bool = False) -> dict:
+    # Each snapshot contains the recording from its first chunk, including the container header.
+    with TemporaryDirectory(prefix="swara-speech-") as directory:
+        path = Path(directory) / ("snapshot" + extension)
+        path.write_bytes(data)
+        result = transcribe_audio_file(path, language)
+        if not result.get("success") or not result.get("transcript"):
+            return {"success": False, "transcript": "", "english": "", "message": result.get("message", "No speech recognized yet.")}
+        transcript = result["transcript"].strip()
+        if transcript_only:
+            return {"success": True, "transcript": transcript}
+        if language == "en":
+            return {"success": True, "transcript": transcript, "english": transcript}
+        translation = translate_to_english(transcript, language)
+        return {"success": True, "transcript": transcript,
+                "english": translation.get("translated_text", "") if translation.get("translation_applied") else ""}
+
+
+@router.post("/ai/speech-snapshot")
+async def speech_snapshot_endpoint(audio: UploadFile = File(...), language: str = Form(...),
+                                   transcript_only: bool = Form(default=False),
+                                   current_user: User = Depends(get_current_user)):
+    if language not in {"kn", "hi", "ta", "te", "en"}:
+        raise HTTPException(status_code=400, detail="Unsupported speech language.")
+    extension = Path(audio.filename or "").suffix.lower()
+    if extension not in settings.ALLOWED_AUDIO_EXTENSIONS:
+        raise HTTPException(status_code=400, detail="Unsupported audio format.")
+    data = await audio.read(settings.MAX_AUDIO_SIZE_BYTES + 1)
+    if not data or len(data) > settings.MAX_AUDIO_SIZE_BYTES:
+        raise HTTPException(status_code=413, detail="Audio snapshot is empty or too large.")
+    return await run_in_threadpool(_process_snapshot, data, extension, language, transcript_only)

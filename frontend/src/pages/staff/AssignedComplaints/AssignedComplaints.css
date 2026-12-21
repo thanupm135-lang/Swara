@@ -1,0 +1,47 @@
+.staff-complaint-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+}
+
+.staff-complaint-item {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid #c4e5e3;
+  border-radius: 14px;
+  background: #f7fdfc;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.staff-complaint-heading, .staff-complaint-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.staff-complaint-heading { justify-content: space-between; }
+.staff-complaint-title {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #123037;
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.staff-complaint-title:hover { text-decoration: underline; }
+.staff-complaint-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  color: #39575d;
+  font-size: 0.9rem;
+}
+.staff-complaint-actions { margin-top: auto; padding-top: 10px; border-top: 1px solid #c4e5e3; }
+.staff-resolution-form { display: flex; flex-direction: column; gap: 8px; }

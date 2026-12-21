@@ -7,6 +7,8 @@ Translation priority (ZERO paid APIs):
 """
 import re
 from functools import lru_cache
+from queue import Empty, Queue
+from threading import BoundedSemaphore, Thread
 import httpx
 
 from config import settings
@@ -358,11 +360,61 @@ def _is_english_output(text: str) -> bool:
         return False
     words = re.findall(r"[A-Za-z]+", text.lower())
     dictionary = _english_words()
-    return bool(words and dictionary and sum(word in dictionary for word in words) / len(words) >= 0.65)
+    from services.ai.language_detector import TRANSLITERATED_HINTS
+    romanized = set().union(*TRANSLITERATED_HINTS.values()) - dictionary
+    return bool(words and dictionary and not any(word in romanized for word in words)
+                and sum(word in dictionary for word in words) / len(words) >= 0.8)
+
+
+def _preserve_campus_terms(source: str, translated: str, language: str) -> str:
+    """Correct a known Tamil campus terminology ambiguity in model output."""
+    if language == "ta" and "விடுதி" in source:
+        translated = re.sub(r"\bhotel\b", lambda match: "Hostel" if match.group()[0].isupper() else "hostel", translated, flags=re.IGNORECASE)
+    if language == "ta" and "குடிநீர்" in source and not re.search(r"\b(drinking|potable)\s+water\b", translated, re.IGNORECASE):
+        translated = re.sub(r"\bwater\b", "drinking water", translated, count=1, flags=re.IGNORECASE)
+    return translated
+
+
+class GoogleRateLimited(Exception):
+    pass
+
+
+_google_slots = BoundedSemaphore(2)
+
+
+def _try_google_translate(text: str, source_code: str) -> str | None:
+    """Use deep-translator's Google Translate adapter. Requires internet access."""
+    if not _google_slots.acquire(blocking=False):
+        return None
+    response = Queue(maxsize=1)
+
+    def request():
+        try:
+            from deep_translator import GoogleTranslator
+            response.put((GoogleTranslator(source=source_code, target="en").translate(text), None))
+        except Exception as exc:
+            response.put((None, exc))
+        finally:
+            _google_slots.release()
+
+    # deep-translator does not set a requests timeout. Bound how long the API waits.
+    Thread(target=request, daemon=True).start()
+    try:
+        translated, error = response.get(timeout=8)
+        if error:
+            raise error
+        return translated
+    except Empty:
+        return None
+    except Exception as exc:
+        if type(exc).__name__ == "TooManyRequests":
+            raise GoogleRateLimited from None
+        # Do not log complaint contents or request URLs.
+        return None
 
 
 def translate_to_english(text: str, source_language: str | None = None) -> dict:
-    """Translate complaint text to English using strictly free/open-source methods."""
+    """Translate the complete complaint using Google Translate via deep-translator."""
     cleaned = (text or "").strip()
     if not cleaned:
         return {
@@ -374,7 +426,14 @@ def translate_to_english(text: str, source_language: str | None = None) -> dict:
             "translation_applied": False,
         }
 
+    preferred = _normalize_preferred(source_language)
+    if preferred == "en" and not _contains_indic_script(cleaned):
+        return {"original_text": cleaned, "translated_text": cleaned, "source_language": "English",
+                "source_code": "en", "method": "original_english", "translation_applied": False}
     detected = detect_language(cleaned, source_language)
+    if preferred in {"kn", "hi", "ta", "te"}:
+        # The student selected the source language. Short text can confuse detection.
+        detected = {"code": preferred, "name": {"kn": "Kannada", "hi": "Hindi", "ta": "Tamil", "te": "Telugu"}[preferred]}
     src_code = detected["code"]
     src_name = detected["name"]
 
@@ -401,45 +460,30 @@ def translate_to_english(text: str, source_language: str | None = None) -> dict:
             "method": "translation_unavailable", "translation_applied": False,
         }
 
-    # Prefer a full local neural model when configured.
+    failure = "google_translation_unavailable"
+    try:
+        google_out = _try_google_translate(cleaned, src_code)
+    except GoogleRateLimited:
+        google_out = None
+        failure = "google_rate_limited"
+    if google_out and _is_english_output(google_out) and google_out.strip() != cleaned:
+        return {
+            "original_text": cleaned, "translated_text": google_out.strip(),
+            "source_language": src_name, "source_code": src_code,
+            "method": "google_deep_translator", "translation_applied": True,
+        }
+    # Use the installed offline model when Google is unavailable or rate limited.
     local_out = translate_onnx(cleaned, src_code) or translate_locally(cleaned, src_code)
     if local_out and _is_english_output(local_out):
-        return {
-            "original_text": cleaned, "translated_text": local_out,
-            "source_language": src_name, "source_code": src_code,
-            "method": "indictrans2_local", "translation_applied": True,
-        }
-
-    # 1. Try offline Argos Translate (if language packs are installed)
-    argos_out = _try_argos_translate(cleaned, src_code, "en")
-    if argos_out and _is_english_output(argos_out):
-        return {
-            "original_text": cleaned,
-            "translated_text": argos_out.strip(),
-            "source_language": src_name,
-            "source_code": src_code,
-            "method": "argos_translate_local",
-            "translation_applied": True,
-        }
-
-    # 2. Try self-hosted LibreTranslate (free, optional)
-    libre_out = _try_libretranslate(cleaned, src_code, "en")
-    if libre_out and _is_english_output(libre_out):
-        return {
-            "original_text": cleaned,
-            "translated_text": libre_out.strip(),
-            "source_language": src_name,
-            "source_code": src_code,
-            "method": "libretranslate_selfhosted",
-            "translation_applied": True,
-        }
-
-    # Word substitution cannot reliably translate a complaint. Report failure.
+        return {"original_text": cleaned, "translated_text": _preserve_campus_terms(cleaned, local_out, src_code),
+                "source_language": src_name, "source_code": src_code,
+                "method": "indictrans2_local_fallback", "translation_applied": True}
+    # Never substitute the original text when both services fail.
     return {
         "original_text": cleaned,
         "translated_text": "",
         "source_language": src_name,
         "source_code": src_code,
-        "method": "passthrough_no_offline_pack",
+        "method": failure,
         "translation_applied": False,
     }

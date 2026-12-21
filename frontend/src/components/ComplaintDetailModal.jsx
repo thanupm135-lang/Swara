@@ -44,20 +44,24 @@ export default function ComplaintDetailModal({
   if (!complaint) return null;
 
   const handleStaffBtn = async (action) => {
-    if (!remarks.trim()) {
-      setFeedback({ type: "error", text: "Please enter remarks or reason before submitting." });
+    const message = action === "resolve" ? resolutionDetails.trim() : remarks.trim();
+    if (action !== "accept" && message.length < 2) {
+      setFeedback({ type: "error", text: action === "resolve"
+        ? "Describe how the issue was fixed before marking it resolved."
+        : "Enter a remark or reason of at least two characters." });
       return;
     }
     setBusy(true);
     setFeedback({ type: "", text: "" });
     try {
       await onStaffAction(action, complaint.complaint_id, {
-        remarks: remarks.trim(),
-        resolution_details: resolutionDetails.trim() || undefined,
+        remarks: action === "resolve" ? message : action === "accept" ? "Work has started on this complaint." : message,
+        resolution_details: action === "resolve" ? message : undefined,
       });
-      setRemarks("");
-      setResolutionDetails("");
-      setFeedback({ type: "success", text: `Action '${action.replace("_", " ")}' completed successfully.` });
+      if (action === "resolve") setResolutionDetails("");
+      else if (action !== "accept") setRemarks("");
+      const messages = { accept: "Complaint marked In Progress.", resolve: "Complaint marked Resolved and resolution saved.", remark: "Remark saved.", escalate: "Complaint escalated.", reject: "Complaint rejected." };
+      setFeedback({ type: "success", text: messages[action] || "Update saved." });
     } catch (err) {
       setFeedback({ type: "error", text: extractErrorMessage(err) });
     } finally {
@@ -187,12 +191,38 @@ export default function ComplaintDetailModal({
         )}
 
         {/* Staff Actions */}
-        {mode === "staff" && onStaffAction && (
+        {mode === "staff" && onStaffAction && !["RESOLVED", "REJECTED"].includes(complaint.ticket_status) && (
           <div className="sw-card" style={{ padding: 16, marginBottom: 16, background: "#f7fdfc" }}>
             <h4 style={{ margin: "0 0 10px", fontSize: "0.92rem" }}>Department Staff Action</h4>
+            {complaint.ticket_status !== "IN_PROGRESS" ? (
+              <div className="sw-field">
+                <p className="sw-complaint-help">Start working on this complaint to notify the student.</p>
+                <button type="button" className="sw-btn sw-btn-teal" disabled={busy} onClick={() => handleStaffBtn("accept")}>
+                  Accept &amp; Mark In Progress
+                </button>
+              </div>
+            ) : (
+              <div className="sw-field">
+                <label className="sw-label" htmlFor="staff-resolution">Resolution Message</label>
+                <textarea
+                  id="staff-resolution"
+                  className="sw-textarea"
+                  style={{ minHeight: 85 }}
+                  value={resolutionDetails}
+                  onChange={(e) => setResolutionDetails(e.target.value)}
+                  placeholder="For example: Reconnected the access point and verified Wi-Fi is working."
+                  maxLength={2000}
+                />
+                <p className="sw-complaint-help">Explain the fix for the student, then mark the complaint resolved.</p>
+                <button type="button" className="sw-btn sw-btn-primary" disabled={busy} onClick={() => handleStaffBtn("resolve")}>
+                  Save &amp; Mark Resolved
+                </button>
+              </div>
+            )}
             <div className="sw-field">
-              <label className="sw-label">Remarks / Update / Rejection Reason</label>
+              <label className="sw-label" htmlFor="staff-remarks">Additional Remarks / Reason</label>
               <textarea
+                id="staff-remarks"
                 className="sw-textarea"
                 style={{ minHeight: 75 }}
                 value={remarks}
@@ -200,24 +230,7 @@ export default function ComplaintDetailModal({
                 placeholder="Write clear remarks for the student and audit log..."
               />
             </div>
-            <div className="sw-field">
-              <label className="sw-label">Resolution Details (when marking Resolved)</label>
-              <input
-                className="sw-input"
-                value={resolutionDetails}
-                onChange={(e) => setResolutionDetails(e.target.value)}
-                placeholder="Describe how the issue was fixed..."
-              />
-            </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              <button
-                type="button"
-                className="sw-btn sw-btn-teal sw-btn-sm"
-                disabled={busy}
-                onClick={() => handleStaffBtn("accept")}
-              >
-                Accept &amp; Mark In Progress
-              </button>
               <button
                 type="button"
                 className="sw-btn sw-btn-ghost sw-btn-sm"
@@ -225,14 +238,6 @@ export default function ComplaintDetailModal({
                 onClick={() => handleStaffBtn("remark")}
               >
                 Add Remarks
-              </button>
-              <button
-                type="button"
-                className="sw-btn sw-btn-primary sw-btn-sm"
-                disabled={busy}
-                onClick={() => handleStaffBtn("resolve")}
-              >
-                Mark Resolved
               </button>
               <button
                 type="button"

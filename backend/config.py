@@ -40,9 +40,10 @@ class Settings:
     LIBRETRANSLATE_URL: str = os.getenv("LIBRETRANSLATE_URL", "").strip()
     STT_PROVIDER: str = os.getenv("STT_PROVIDER", "auto").strip().lower()
     _medium_whisper_dir = BASE_DIR / "models" / "faster-whisper-medium"
+    _small_whisper_dir = BASE_DIR / "models" / "faster-whisper-small"
     _local_whisper_dir = (
-        _medium_whisper_dir if (_medium_whisper_dir / "model.bin").is_file()
-        else BASE_DIR / "models" / "faster-whisper-small"
+        _small_whisper_dir if (_small_whisper_dir / "model.bin").is_file()
+        else _medium_whisper_dir
     )
     WHISPER_MODEL_SIZE: str = os.getenv(
         "WHISPER_MODEL_SIZE", str(_local_whisper_dir) if (_local_whisper_dir / "model.bin").is_file() else "base"

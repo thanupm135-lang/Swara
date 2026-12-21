@@ -1,7 +1,6 @@
 """Optional local IndicTrans2 inference. Model files must already exist on disk."""
 import logging
 import os
-import re
 from functools import lru_cache
 from pathlib import Path
 from threading import Lock
@@ -29,17 +28,10 @@ def translate_onnx(text: str, source_code: str) -> str | None:
     try:
         with _inference_lock:
             model = _load_onnx(model_dir)
-            sentences = re.split(r"(?<=[.!?।])\s+|\n+", text.strip())
-            chunks = []
-            for sentence in sentences:
-                words = sentence.split()
-                while words:
-                    chunk = []
-                    while words and (not chunk or len(" ".join(chunk)) + len(words[0]) < 500):
-                        chunk.append(words.pop(0))
-                    chunks.append(" ".join(chunk))
-            results = [model.translate(chunk, src_lang=LANG_CODES[source_code], tgt_lang="eng_Latn", max_new_tokens=512).strip() for chunk in chunks]
-            return " ".join(results) if results and all(results) else None
+            # Keep the finalized complaint together so the model sees sentence context.
+            result = model.translate(text.strip(), src_lang=LANG_CODES[source_code], tgt_lang="eng_Latn",
+                                     max_new_tokens=min(2048, max(512, len(text) * 2))).strip()
+            return result or None
     except Exception:
         logger.exception("Local ONNX translation failed")
         return None
