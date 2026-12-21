@@ -1,0 +1,9 @@
+# Local IndicTrans2 ONNX inference, including Windows without a C++ compiler
+onnxruntime>=1.20
+tokenizers>=0.21,<0.23
+indic-nlp-library>=0.92
+sacremoses>=0.1
+regex
+tqdm
+cmudict>=1.0
+huggingface-hub>=0.34

@@ -22,8 +22,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
-  overflow: hidden;
+  padding: 20px 24px;
+  overflow-x: hidden;
   font-family: "Plus Jakarta Sans", sans-serif;
   background: radial-gradient(circle at 20% 20%, #f4fcfb 0%, var(--frost-aqua) 52%, #cdeee9 100%);
 }
@@ -34,8 +34,8 @@
 
 .home-back-btn {
   position: absolute;
-  top: 28px;
-  left: 36px;
+  top: 26px;
+  left: 34px;
   z-index: 10;
   background: none;
   border: none;
@@ -71,16 +71,22 @@
 
 .bg-sparkles .sparkle {
   position: absolute;
-  color: #5cb5bd;
-  font-size: 19px;
+  color: #7ad0d6;
+  font-size: 20px;
   pointer-events: none;
   z-index: 1;
   animation: sparklePulse 3.6s ease-in-out infinite;
 }
-.sparkle.s1 { top: 14%; left: 12%; font-size: 21px; animation-delay: 0s; }
-.sparkle.s2 { top: 11%; right: 8%; font-size: 16px; color: #ffffff; animation-delay: 0.9s; }
-.sparkle.s3 { bottom: 13%; left: 10%; font-size: 17px; color: #7cd0d6; animation-delay: 1.8s; }
-.sparkle.s4 { bottom: 11%; right: 11%; font-size: 17px; color: #14565b; animation-delay: 2.7s; }
+.sparkle.s1 { top: 14%; left: 12%; font-size: 22px; animation-delay: 0s; }
+.sparkle.s2 { top: 11%; right: 8%; font-size: 18px; color: #9de2d5; animation-delay: 0.9s; }
+.sparkle.s3 { bottom: 13%; left: 10%; font-size: 19px; color: #7cd0d6; animation-delay: 1.8s; }
+.sparkle.s4 { bottom: 11%; right: 11%; font-size: 18px; color: #62bcc4; animation-delay: 2.7s; }
+.sparkle.s5 { top: 24%; left: 4%; font-size: 24px; color: #8ad8de; animation-delay: 0.4s; }
+.sparkle.s6 { top: 38%; left: 39%; font-size: 20px; color: #9de2d5; animation-delay: 1.1s; }
+.sparkle.s7 { bottom: 26%; left: 5.5%; font-size: 22px; color: #7ad0d6; animation-delay: 1.7s; }
+.sparkle.s8 { top: 18%; right: 4.5%; font-size: 23px; color: #8ad8de; animation-delay: 2.2s; }
+.sparkle.s9 { top: 54%; right: 3.5%; font-size: 19px; color: #9de2d5; animation-delay: 0.7s; }
+.sparkle.s10 { bottom: 22%; right: 5%; font-size: 22px; color: #7ad0d6; animation-delay: 1.5s; }
 
 .floating-checklist {
   position: absolute;
@@ -142,7 +148,7 @@
 }
 
 /* =========================================
-   MAIN SPLIT GLASSMORPHISM LOGIN CARD
+   VIEW A: MAIN SPLIT GLASSMORPHISM LOGIN CARD
 ========================================= */
 
 .login-card {
@@ -213,17 +219,9 @@
   animation: micWaveEmit 3.6s ease-out infinite;
 }
 
-.mic-wave.wave-1 {
-  animation-delay: 0s;
-}
-
-.mic-wave.wave-2 {
-  animation-delay: 0.75s;
-}
-
-.mic-wave.wave-3 {
-  animation-delay: 1.5s;
-}
+.mic-wave.wave-1 { animation-delay: 0s; }
+.mic-wave.wave-2 { animation-delay: 0.75s; }
+.mic-wave.wave-3 { animation-delay: 1.5s; }
 
 .login-right {
   padding: 56px 56px 48px;
@@ -314,7 +312,7 @@
   background: transparent;
   padding-right: 16px;
   font-family: inherit;
-  font-size: 1.04rem;
+  font-size: 1.02rem;
   font-weight: 500;
   color: var(--ink-dark);
 }
@@ -345,10 +343,10 @@
 }
 
 .form-feedback {
-  margin: -4px 0 0;
-  padding: 10px 14px;
+  margin: -2px 0 0;
+  padding: 8px 12px;
   border-radius: 10px;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   font-weight: 500;
   width: 100%;
 }
@@ -407,9 +405,9 @@
 }
 
 .register-prompt {
-  margin: 4px 0 0;
+  margin: 2px 0 0;
   text-align: center;
-  font-size: 0.95rem;
+  font-size: 0.93rem;
   font-weight: 500;
   color: var(--ink-muted);
 }
@@ -419,7 +417,7 @@
   border: none;
   padding: 0;
   font-family: inherit;
-  font-size: 0.95rem;
+  font-size: 0.93rem;
   font-weight: 700;
   color: var(--ocean-teal);
   cursor: pointer;
@@ -428,6 +426,260 @@
 .register-link:hover {
   color: var(--deep-teal);
   text-decoration: underline;
+}
+
+/* =========================================
+   VIEW B: REGISTER — 3D WAVE LEFT + COMPACT-HEIGHT WIDE CARD
+========================================= */
+
+.register-split-wrapper {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  max-width: 1320px;
+  display: grid;
+  grid-template-columns: 0.9fr 1.32fr;
+  gap: 0px;
+  align-items: center;
+}
+
+.register-open-visual {
+  position: relative;
+  min-height: 480px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12px 0;
+  margin-left: -48px;
+  margin-right: -46px;
+  z-index: 2;
+}
+
+/* 5 Separate White Rounded Language Pills Close to the 3D Waves */
+.lang-bubbles-layer {
+  position: relative;
+  width: 100%;
+  max-width: 470px;
+  height: 124px;
+  margin-bottom: -44px;
+  z-index: 5;
+}
+
+.lang-pill-bubble {
+  position: absolute;
+  padding: 7px 17px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(255, 255, 255, 0.98);
+  color: var(--ink-dark);
+  font-size: 0.98rem;
+  font-weight: 700;
+  box-shadow:
+    0 9px 20px rgba(20, 86, 91, 0.11),
+    0 2px 5px rgba(8, 127, 140, 0.07);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  cursor: default;
+}
+
+.lang-pill-bubble:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 26px rgba(20, 86, 91, 0.16);
+}
+
+/* Speech-bubble pointer tail */
+.lang-pill-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -5px;
+  width: 10px;
+  height: 10px;
+  background: rgba(255, 255, 255, 0.95);
+  transform: rotate(45deg);
+  border-right: 1px solid rgba(255, 255, 255, 0.95);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.95);
+}
+
+.lb-hi {
+  top: 0px;
+  left: 53%;
+  animation: bubbleFloat 4.4s ease-in-out infinite 0s;
+}
+.lb-hi::after {
+  left: 15px;
+}
+
+.lb-kn {
+  top: 28px;
+  left: 16%;
+  animation: bubbleFloat 4.6s ease-in-out infinite 0.5s;
+}
+.lb-kn::after {
+  right: 15px;
+}
+
+.lb-te {
+  top: 30px;
+  right: 11%;
+  animation: bubbleFloat 4.8s ease-in-out infinite 1s;
+}
+.lb-te::after {
+  left: 15px;
+}
+
+.lb-en {
+  top: 82px;
+  left: 3%;
+  animation: bubbleFloat 5s ease-in-out infinite 1.5s;
+}
+.lb-en::after {
+  right: 16px;
+}
+
+.lb-ta {
+  top: 84px;
+  right: 6%;
+  animation: bubbleFloat 4.7s ease-in-out infinite 2s;
+}
+.lb-ta::after {
+  left: 15px;
+}
+
+/* 3D Isometric Wave Stage */
+.acoustic-stage {
+  position: relative;
+  width: 100%;
+  max-width: 505px;
+  z-index: 3;
+}
+
+.acoustic-stage svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.floating-3d-ribbons {
+  animation: ribbonGentleFloat 4.8s ease-in-out infinite;
+}
+
+.rosette-badge-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: badgeSubtlePulse 3.4s ease-in-out infinite;
+}
+
+.sv-bar {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sphereBarPulse 1.4s ease-in-out infinite alternate;
+}
+
+.sv-bar.b1 { animation-delay: 0.05s; }
+.sv-bar.b2 { animation-delay: 0.18s; }
+.sv-bar.b3 { animation-delay: 0.32s; }
+.sv-bar.b4 { animation-delay: 0.45s; }
+.sv-bar.b5 { animation-delay: 0.12s; }
+.sv-bar.b6 { animation-delay: 0.28s; }
+.sv-bar.b7 { animation-delay: 0.40s; }
+.sv-bar.b8 { animation-delay: 0.22s; }
+.sv-bar.b9 { animation-delay: 0.35s; }
+.sv-bar.b10 { animation-delay: 0.10s; }
+
+/* Wider & Slightly Shorter Create Account Card */
+.register-form-card {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  border-radius: 30px;
+  padding: 28px 64px 26px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1.5px solid rgba(255, 255, 255, 0.98);
+  box-shadow: 0 28px 70px rgba(20, 86, 91, 0.18);
+}
+
+.register-title {
+  margin: 0 0 3px;
+  font-size: 2.05rem;
+  font-weight: 800;
+  color: var(--ink-dark);
+  letter-spacing: -0.02em;
+}
+
+.register-subtitle {
+  margin: 0 0 15px;
+  font-size: 0.98rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.register-form {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.reg-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.reg-label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink-dark);
+}
+
+.reg-input-shell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  border-radius: 12px;
+  border: 1.5px solid #d5e5e7;
+  background: #ffffff;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.reg-input-shell:focus-within {
+  border-color: var(--ocean-teal);
+  box-shadow: 0 0 0 3px rgba(8, 127, 140, 0.13);
+}
+
+.reg-submit-btn {
+  margin-top: 6px;
+  height: 48px;
+  width: 100%;
+  border: none;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #ff968c 0%, var(--peach-coral) 100%);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 1.08rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  box-shadow: 0 12px 24px rgba(255, 138, 128, 0.36);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.reg-submit-btn:hover:not(:disabled) {
+  background: var(--peach-coral-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 16px 28px rgba(255, 138, 128, 0.45);
+}
+
+.reg-submit-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
 }
 
 /* =========================================
@@ -567,7 +819,7 @@
 .eye-toggle-btn {
   background: none;
   border: none;
-  padding: 0 16px;
+  padding: 0 14px;
   height: 100%;
   display: flex;
   align-items: center;
@@ -582,8 +834,8 @@
 }
 
 .eye-toggle-btn svg {
-  width: 22px;
-  height: 22px;
+  width: 21px;
+  height: 21px;
 }
 
 .reset-submit-btn {
@@ -643,8 +895,28 @@
 }
 
 @keyframes checklistFloat {
-  0%, 100% { transform: translateY(0px) rotate(-10deg); }
-  50% { transform: translateY(-10px) rotate(-7deg); }
+  0%, 100% { transform: translateY(0px) rotate(-6deg); }
+  50% { transform: translateY(-9px) rotate(-3deg); }
+}
+
+@keyframes bubbleFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes ribbonGentleFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes badgeSubtlePulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.045); }
+}
+
+@keyframes sphereBarPulse {
+  0% { transform: scaleY(0.55); opacity: 0.65; }
+  100% { transform: scaleY(1.12); opacity: 1; }
 }
 
 @keyframes eqPulse {
@@ -681,16 +953,52 @@
    RESPONSIVE BREAKPOINTS
 ========================================= */
 
-@media (max-width: 860px) {
-  .login-card {
+@media (max-width: 1060px) {
+  .register-open-visual {
+    margin-left: -12px;
+    margin-right: -24px;
+  }
+
+  .register-form-card {
+    padding: 28px 44px 26px;
+  }
+}
+
+@media (max-width: 960px) {
+  .login-card,
+  .register-split-wrapper {
     grid-template-columns: 1fr;
-    max-width: 490px;
+    max-width: 580px;
+    gap: 18px;
   }
 
   .login-left {
     padding: 36px 26px 24px;
     border-right: none;
     border-bottom: 1px solid rgba(8, 127, 140, 0.1);
+  }
+
+  .register-open-visual {
+    min-height: 360px;
+    align-items: center;
+    margin-left: 0;
+    margin-right: 0;
+    padding: 12px 4px 0;
+  }
+
+  .lang-bubbles-layer {
+    max-width: 370px;
+    height: 112px;
+    margin-bottom: -36px;
+  }
+
+  .lang-pill-bubble {
+    padding: 6px 13px;
+    font-size: 0.9rem;
+  }
+
+  .acoustic-stage {
+    max-width: 380px;
   }
 
   .brand-tagline {
@@ -701,8 +1009,9 @@
     width: 190px;
   }
 
-  .login-right {
-    padding: 36px 28px 38px;
+  .login-right,
+  .register-form-card {
+    padding: 32px 28px 34px;
   }
 
   .floating-checklist,

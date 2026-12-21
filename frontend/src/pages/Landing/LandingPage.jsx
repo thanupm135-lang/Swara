@@ -1,5 +1,4 @@
-import React from "react";
-import "./Landingpage.css";
+import "./LandingPage.css";
 
 function LandingPage({ onGetStarted }) {
   const languages = [

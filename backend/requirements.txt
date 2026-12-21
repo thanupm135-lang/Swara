@@ -1,0 +1,30 @@
+# Core Backend Framework
+fastapi>=0.115.0
+uvicorn>=0.30.0
+python-dotenv>=1.0.0
+python-multipart>=0.0.9
+pydantic>=2.7.0
+email-validator>=2.1.0
+
+# Database & Migrations (PostgreSQL + SQLAlchemy 2.x + Alembic)
+SQLAlchemy>=2.0.0
+psycopg2-binary>=2.9.9
+alembic>=1.13.0
+
+# Authentication & Security
+PyJWT>=2.9.0
+bcrypt>=4.1.0
+
+# Free Open-Source AI / NLP (Zero Paid APIs)
+langdetect>=1.0.9
+scikit-learn>=1.5.0
+joblib>=1.4.0
+httpx>=0.27.0
+
+# Testing
+pytest>=8.2.0
+
+# Optional Free Local AI Upgrades (install separately on Python 3.10-3.12 if needed):
+# faster-whisper>=1.0.0       # Local offline Speech-to-Text
+# vosk>=0.3.45                # Lightweight offline Speech-to-Text
+# argostranslate>=1.9.0       # Offline open-source neural translation

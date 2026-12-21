@@ -1,0 +1,114 @@
+.sw-raise-complaint {
+  font-family: "Plus Jakarta Sans", "Noto Sans Kannada", "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Telugu", system-ui, sans-serif;
+  font-size: 1.05rem;
+  line-height: 1.6;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  align-items: start;
+}
+
+.sw-raise-complaint > .sw-card,
+.sw-raise-complaint > .sw-ai-panel {
+  padding: 24px;
+}
+
+.sw-raise-complaint .sw-card-header {
+  margin-bottom: 20px !important;
+}
+
+.sw-raise-complaint .sw-field {
+  margin-bottom: 22px;
+}
+
+.sw-raise-complaint .sw-voice-box {
+  margin-top: 18px;
+  padding: 20px;
+}
+
+.sw-raise-complaint > * {
+  min-width: 0;
+}
+
+.sw-raise-complaint .sw-card-title {
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.35;
+}
+
+.sw-raise-complaint .sw-card-sub,
+.sw-raise-complaint .sw-complaint-help {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.sw-raise-complaint .sw-complaint-help {
+  color: var(--sw-muted);
+  margin: 6px 0 0;
+}
+
+.sw-raise-complaint .sw-label {
+  font-size: 1.06rem;
+  font-weight: 700;
+  line-height: 1.4;
+  margin-bottom: 8px;
+}
+
+.sw-raise-complaint .sw-input,
+.sw-raise-complaint .sw-textarea {
+  font-size: 1.08rem;
+  line-height: 1.55;
+  font-family: inherit;
+}
+
+.sw-raise-complaint .sw-textarea {
+  min-height: 180px;
+  resize: vertical;
+  display: block;
+}
+
+.sw-raise-complaint .sw-lang-btn,
+.sw-raise-complaint .sw-btn {
+  font-family: inherit;
+  font-size: 1rem;
+  min-height: 44px;
+}
+
+.sw-raise-complaint .sw-language-name {
+  font-size: 0.94rem;
+  opacity: 0.85;
+}
+
+.sw-raise-complaint .sw-btn-sm {
+  font-size: 1rem;
+}
+
+.sw-raise-complaint .sw-ai-chip span {
+  font-size: 0.95rem;
+}
+
+.sw-raise-complaint .sw-ai-chip strong,
+.sw-raise-complaint .sw-ai-chip p {
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.sw-raise-complaint .sw-ai-chip {
+  padding: 14px;
+}
+
+@media (max-width: 1100px) {
+  .sw-raise-complaint {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .sw-raise-complaint > .sw-card,
+  .sw-raise-complaint > .sw-ai-panel {
+    padding: 16px;
+  }
+}
+
+.sw-shell:has(.sw-raise-complaint) .sw-nav-item {
+  font-size: 0.96rem;
+}
